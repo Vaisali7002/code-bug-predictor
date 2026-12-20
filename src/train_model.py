@@ -1,3 +1,4 @@
+import json
 import os
 import random
 import joblib
@@ -62,18 +63,34 @@ def main():
     model.fit(X_train, y_train)
 
     y_pred = model.predict(X_test)
+    report_dict = classification_report(
+        y_test, y_pred, target_names=["Clean", "Buggy"], output_dict=True
+    )
+    cm = confusion_matrix(y_test, y_pred).tolist()
+    importances = {
+        name: round(float(imp), 4)
+        for name, imp in zip(FEATURES, model.feature_importances_)
+    }
 
-    print("=== Evaluation on Test Set ===")
-    print(classification_report(y_test, y_pred, target_names=["Clean (0)", "Buggy (1)"]))
-    print("Confusion Matrix:")
-    print(confusion_matrix(y_test, y_pred))
+    metrics_out = {
+        "accuracy": round(float(report_dict["accuracy"]), 4),
+        "precision": round(float(report_dict["Buggy"]["precision"]), 4),
+        "recall": round(float(report_dict["Buggy"]["recall"]), 4),
+        "f1": round(float(report_dict["Buggy"]["f1-score"]), 4),
+        "confusion_matrix": cm,
+        "feature_importances": importances,
+        "test_samples": len(y_test),
+        "total_samples": len(df),
+    }
 
-    print("\n=== Feature Importances ===")
-    for name, imp in sorted(zip(FEATURES, model.feature_importances_), key=lambda x: x[1], reverse=True):
-        print(f"  {name}: {imp:.3f}")
+    with open("models/metrics.json", "w", encoding="utf-8") as f:
+        json.dump(metrics_out, f, indent=2)
 
     joblib.dump(model, "models/bug_model.joblib")
-    print("\nSaved trained model to models/bug_model.joblib")
+    print("=== Evaluation on Test Set ===")
+    print(classification_report(y_test, y_pred, target_names=["Clean (0)", "Buggy (1)"]))
+    print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+    print("\nSaved model to models/bug_model.joblib and metrics to models/metrics.json")
 
 
 if __name__ == "__main__":
