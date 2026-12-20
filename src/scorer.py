@@ -1,54 +1,79 @@
+import os
+import joblib
+import pandas as pd
+
+FEATURES = ["loc", "params", "complexity", "max_nesting", "bare_excepts"]
+MODEL_PATH = os.path.join("models", "bug_model.joblib")
+
+_model = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
+
+
+def predict_ml_risk(metrics: dict) -> float | None:
+    """Return ML-predicted bug probability (0-100), or None if model missing."""
+    if _model is None:
+        return None
+    X = pd.DataFrame([{k: metrics[k] for k in FEATURES}])
+    prob = _model.predict_proba(X)[0][1]
+    return round(float(prob) * 100, 1)
+
+
 def score_function(metrics: dict) -> dict:
-    """Compute a 0-100 rule-based bug risk score and human-readable warnings."""
-    score = 0
+    """Compute rule-based warnings, rule score, and ML bug-risk probability."""
+    rule_score = 0
     warnings = []
 
     cc = metrics["complexity"]
     if cc >= 10:
-        score += 35
+        rule_score += 35
         warnings.append(f"High cyclomatic complexity ({cc})")
     elif cc >= 6:
-        score += 20
+        rule_score += 20
         warnings.append(f"Moderate cyclomatic complexity ({cc})")
 
     nesting = metrics["max_nesting"]
     if nesting >= 4:
-        score += 25
+        rule_score += 25
         warnings.append(f"Deep nesting depth ({nesting} levels)")
     elif nesting == 3:
-        score += 12
+        rule_score += 12
         warnings.append(f"Moderate nesting depth ({nesting} levels)")
 
     loc = metrics["loc"]
     if loc >= 50:
-        score += 20
+        rule_score += 20
         warnings.append(f"Long function ({loc} lines)")
     elif loc >= 25:
-        score += 10
+        rule_score += 10
         warnings.append(f"Getting long ({loc} lines)")
 
     params = metrics["params"]
     if params >= 5:
-        score += 10
+        rule_score += 10
         warnings.append(f"Too many parameters ({params})")
 
     bare = metrics["bare_excepts"]
     if bare > 0:
-        score += 15 * bare
+        rule_score += 15 * bare
         warnings.append(f"Bare 'except:' block found ({bare})")
 
-    score = min(score, 100)
+    rule_score = min(rule_score, 100)
+    ml_prob = predict_ml_risk(metrics)
 
-    if score >= 60:
+    # Blend ML probability (60%) and rule-based score (40%) when model is available
+    final_score = round(0.6 * ml_prob + 0.4 * rule_score, 1) if ml_prob is not None else float(rule_score)
+
+    if final_score >= 60:
         level = "High"
-    elif score >= 30:
+    elif final_score >= 30:
         level = "Medium"
     else:
         level = "Low"
 
     return {
         **metrics,
-        "risk_score": score,
+        "rule_score": rule_score,
+        "ml_probability": ml_prob,
+        "risk_score": final_score,
         "risk_level": level,
         "warnings": warnings,
     }

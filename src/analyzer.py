@@ -23,7 +23,7 @@ def count_bare_excepts(node: ast.AST) -> int:
 
 
 def analyze_code(source: str) -> list[dict]:
-    """Analyze Python source code and return metrics per function."""
+    """Analyze Python source code and return metrics and source per function."""
     tree = ast.parse(source)
     cc_map = {block.name: block.complexity for block in cc_visit(source)}
 
@@ -31,6 +31,7 @@ def analyze_code(source: str) -> list[dict]:
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             loc = (node.end_lineno or node.lineno) - node.lineno + 1
+            source_segment = ast.get_source_segment(source, node) or ""
             results.append({
                 "function": node.name,
                 "line": node.lineno,
@@ -39,6 +40,7 @@ def analyze_code(source: str) -> list[dict]:
                 "complexity": cc_map.get(node.name, 1),
                 "max_nesting": max_nesting_depth(node),
                 "bare_excepts": count_bare_excepts(node),
+                "source": source_segment,
             })
     return results
 
