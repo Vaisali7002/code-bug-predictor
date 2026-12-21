@@ -199,6 +199,27 @@ with tab_analyze:
             ]
             st.dataframe(df[display_cols], use_container_width=True, hide_index=True)
 
+            dl_col1, dl_col2 = st.columns(2)
+            with dl_col1:
+                csv_data = df[display_cols].to_csv(index=False).encode("utf-8")
+                st.download_button(
+                    "Download CSV Report",
+                    data=csv_data,
+                    file_name=f"{filename}_risk_report.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                )
+            with dl_col2:
+                export_cols = display_cols + ["warnings"]
+                json_data = df[export_cols].to_json(orient="records", indent=2).encode("utf-8")
+                st.download_button(
+                    "Download JSON Report",
+                    data=json_data,
+                    file_name=f"{filename}_risk_report.json",
+                    mime="application/json",
+                    use_container_width=True,
+                )
+
         with col_chart:
             st.subheader("Risk Score by Function")
             fig, ax = plt.subplots(figsize=(5, 3.2))
@@ -302,9 +323,11 @@ with tab_eval:
             ax.set_yticklabels(["Actual Clean", "Actual Buggy"], color="#cbd5e1")
             for i in range(2):
                 for j in range(2):
-                    ax.text(j, i, str(cm[i, j]), ha="center", va="center",
-                            color="white" if cm[i, j] > cm.max() / 2 else "#0f172a",
-                            fontsize=14, fontweight="bold")
+                    ax.text(
+                        j, i, str(cm[i, j]), ha="center", va="center",
+                        color="white" if cm[i, j] > cm.max() / 2 else "#0f172a",
+                        fontsize=14, fontweight="bold",
+                    )
             st.pyplot(fig)
             plt.close(fig)
 
