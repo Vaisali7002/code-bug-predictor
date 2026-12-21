@@ -1,0 +1,17 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Old Streamlit config (just in case)
+.streamlit/
