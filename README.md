@@ -48,7 +48,7 @@ code-bug-predictor/
 ```
 **Live Demo:** https://code-bug-predictor-nx0a.onrender.com
 
- **Exportable Reports:** Download function-level audit reports as **PDF** (`jsPDF`), **CSV**, or **JSON**.
+**Exportable Reports:** Download function-level audit reports as **PDF** (`jsPDF`), **CSV**, or **JSON**.
 
 
 ## API Endpoints
