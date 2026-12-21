@@ -46,24 +46,7 @@ code-bug-predictor/
 ├── .gitignore
 └── requirements.txt
 ```
-
-## Run Locally
-```bash
-git clone [https://github.com/Vaisali7002/code-bug-predictor.git](https://github.com/Vaisali7002/code-bug-predictor.git)
-cd code-bug-predictor
-
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# Linux/macOS:
-source .venv/bin/activate
-
-python -m pip install -r requirements.txt
-python src/train_model.py
-python -m uvicorn server:app --reload
-```
-
-Open **`http://127.0.0.1:8000`** in your browser.
+**Live Demo:** https://code-bug-predictor-nx0a.onrender.com
 
 ## API Endpoints
 - `GET /` — Serves the CodeSentinel web interface
