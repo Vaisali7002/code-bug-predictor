@@ -1,3 +1,4 @@
+**GitHub Repository:** https://github.com/Vaisali7002/code-bug-predictor
 # CodeSentinel — Code Bug-Risk Predictor
 
 A full-stack hybrid static-analysis and machine learning tool that inspects Python source files, flags high-risk functions and security smells, predicts bug probability with a Random Forest classifier, shows side-by-side refactor diffs, and exports PDF/CSV/JSON audit reports.
