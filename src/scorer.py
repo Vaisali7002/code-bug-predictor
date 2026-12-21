@@ -51,15 +51,29 @@ def score_function(metrics: dict) -> dict:
         rule_score += 10
         warnings.append(f"Too many parameters ({params})")
 
-    bare = metrics["bare_excepts"]
+    bare = metrics.get("bare_excepts", 0)
     if bare > 0:
         rule_score += 15 * bare
         warnings.append(f"Bare 'except:' block found ({bare})")
 
+    mutable = metrics.get("mutable_defaults", 0)
+    if mutable > 0:
+        rule_score += 20 * mutable
+        warnings.append(f"Mutable default argument detected ({mutable}) — use None instead")
+
+    unclosed = metrics.get("unclosed_opens", 0)
+    if unclosed > 0:
+        rule_score += 15 * unclosed
+        warnings.append(f"Unclosed open() call without 'with' context manager ({unclosed})")
+
+    secrets = metrics.get("hardcoded_secrets", 0)
+    if secrets > 0:
+        rule_score += 30 * secrets
+        warnings.append(f"Potential hardcoded secret/credential detected ({secrets})")
+
     rule_score = min(rule_score, 100)
     ml_prob = predict_ml_risk(metrics)
 
-    # Blend ML probability (60%) and rule-based score (40%) when model is available
     final_score = round(0.6 * ml_prob + 0.4 * rule_score, 1) if ml_prob is not None else float(rule_score)
 
     if final_score >= 60:

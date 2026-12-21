@@ -1,5 +1,8 @@
 import ast
+import re
 from radon.complexity import cc_visit
+
+SECRET_VAR_PATTERN = re.compile(r"(password|passwd|secret|api_key|token|auth_key)", re.IGNORECASE)
 
 
 def max_nesting_depth(node: ast.AST, current: int = 0) -> int:
@@ -22,6 +25,49 @@ def count_bare_excepts(node: ast.AST) -> int:
     )
 
 
+def count_mutable_defaults(node: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+    """Count mutable default arguments like [], {}, or set()."""
+    mutable_types = (ast.List, ast.Dict, ast.Set)
+    count = 0
+    for default in node.args.defaults + node.args.kw_defaults:
+        if isinstance(default, mutable_types):
+            count += 1
+        elif isinstance(default, ast.Call) and isinstance(default.func, ast.Name):
+            if default.func.id in ("list", "dict", "set"):
+                count += 1
+    return count
+
+
+def count_unclosed_opens(node: ast.AST) -> int:
+    """Count open(...) calls that are not managed by a 'with' statement."""
+    safe_opens = set()
+    for child in ast.walk(node):
+        if isinstance(child, (ast.With, ast.AsyncWith)):
+            for item in child.items:
+                for sub in ast.walk(item.context_expr):
+                    if isinstance(sub, ast.Call):
+                        safe_opens.add(sub)
+
+    unclosed = 0
+    for child in ast.walk(node):
+        if isinstance(child, ast.Call) and isinstance(child.func, ast.Name):
+            if child.func.id == "open" and child not in safe_opens:
+                unclosed += 1
+    return unclosed
+
+
+def count_hardcoded_secrets(node: ast.AST) -> int:
+    """Count assignments of non-empty string literals to secret-like variable names."""
+    count = 0
+    for child in ast.walk(node):
+        if isinstance(child, ast.Assign) and isinstance(child.value, ast.Constant):
+            if isinstance(child.value.value, str) and len(child.value.value) >= 4:
+                for target in child.targets:
+                    if isinstance(target, ast.Name) and SECRET_VAR_PATTERN.search(target.id):
+                        count += 1
+    return count
+
+
 def analyze_code(source: str) -> list[dict]:
     """Analyze Python source code and return metrics and source per function."""
     tree = ast.parse(source)
@@ -40,6 +86,9 @@ def analyze_code(source: str) -> list[dict]:
                 "complexity": cc_map.get(node.name, 1),
                 "max_nesting": max_nesting_depth(node),
                 "bare_excepts": count_bare_excepts(node),
+                "mutable_defaults": count_mutable_defaults(node),
+                "unclosed_opens": count_unclosed_opens(node),
+                "hardcoded_secrets": count_hardcoded_secrets(node),
                 "source": source_segment,
             })
     return results
