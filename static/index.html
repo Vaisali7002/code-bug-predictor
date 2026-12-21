@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeSentinel — Bug-Risk Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- VIEW 1: LANDING PAGE                       -->
+  <!-- ══════════════════════════════════════════ -->
+  <section id="landingView" class="landing-view">
+    <div class="landing-nav">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>CodeSentinel</h1>
+          <p>Hybrid AST &amp; ML Defect Intelligence</p>
+        </div>
+      </div>
+
+      <div class="status-pill" id="landingModelStatus">
+        <span class="dot"></span>
+        <span>Checking engine...</span>
+      </div>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        Static Analysis + Random Forest Classifier
+      </div>
+      <h2 class="hero-headline">
+        Catch Python Bugs <br />
+        <span>Before They Ship.</span>
+      </h2>
+      <p class="hero-desc">
+        Inspect cyclomatic complexity, nesting depth, and security smells with AST parsing,
+        blend results with a trained Random Forest model, preview refactor diffs, and export
+        polished PDF audit reports in seconds.
+      </p>
+
+      <div class="hero-actions">
+        <button type="button" class="cta-btn" id="enterAppBtn">
+          Start Evaluation
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <button type="button" class="secondary-cta-btn" id="enterEvalBtn">
+          View Model Metrics
+        </button>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="glass feature-card">
+        <div class="feature-icon cyan-bg">01</div>
+        <h3>AST &amp; Security Smells</h3>
+        <p>Detects high complexity, deep nesting, bare <code>except:</code> blocks, mutable defaults, unclosed files, and hardcoded secrets.</p>
+      </div>
+      <div class="glass feature-card">
+        <div class="feature-icon indigo-bg">02</div>
+        <h3>Hybrid ML Risk Scoring</h3>
+        <p>Blends Random Forest bug probabilities with deterministic rules using a live tuning slider right in the dashboard.</p>
+      </div>
+      <div class="glass feature-card">
+        <div class="feature-icon green-bg">03</div>
+        <h3>Refactor Diffs &amp; PDF</h3>
+        <p>Compare original vs. suggested refactors side by side and download structured CSV, JSON, or PDF audit reports.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- VIEW 2: MAIN WORKSPACE                     -->
+  <!-- ══════════════════════════════════════════ -->
+  <div id="workspaceView" class="shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="back-btn" id="backHomeBtn" title="Back to Landing Page">
+          ← Home
+        </button>
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h1>CodeSentinel</h1>
+            <p>Hybrid AST &amp; Random Forest Defect Analyzer</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="analyzer">Code Analyzer</button>
+        <button class="tab-btn" data-tab="evaluation">Model Evaluation</button>
+      </nav>
+
+      <div class="status-pill" id="modelStatus">
+        <span class="dot"></span>
+        <span>Checking model...</span>
+      </div>
+    </header>
+
+    <!-- ANALYZER TAB -->
+    <main id="tab-analyzer" class="tab-panel active">
+      <section class="input-panel glass">
+        <div class="input-left">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept=".py" hidden />
+            <div class="drop-icon">↑</div>
+            <h3>Drop a Python file here</h3>
+            <p>or <button type="button" class="link-btn" id="browseBtn">browse from computer</button> (.py)</p>
+          </div>
+
+          <div class="sample-row">
+            <span class="muted">Quick demos:</span>
+            <button type="button" class="chip-btn" data-sample="messy_sample.py">messy_sample.py</button>
+            <button type="button" class="chip-btn" data-sample="security_and_bugs.py">security_and_bugs.py</button>
+          </div>
+
+          <div class="slider-box">
+            <div class="slider-head">
+              <span>ML Model Weight</span>
+              <strong id="weightLabel">60% ML / 40% Rules</strong>
+            </div>
+            <input type="range" id="mlWeightSlider" min="0" max="100" step="10" value="60" />
+            <p class="slider-note">Adjusts final risk ranking live without re-uploading.</p>
+          </div>
+        </div>
+
+        <div class="input-right">
+          <div class="editor-head">
+            <span id="activeFilename">snippet.py</span>
+            <button type="button" class="primary-btn" id="analyzeBtn">
+              Analyze Code
+            </button>
+          </div>
+          <textarea id="codeInput" spellcheck="false" placeholder="# Paste any Python code here, or load a demo sample on the left..."></textarea>
+        </div>
+      </section>
+
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- Results Area -->
+      <section id="resultsSection" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card glass">
+            <span class="kpi-label">Functions Scanned</span>
+            <strong class="kpi-value cyan" id="kpiTotal">0</strong>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">High Risk</span>
+            <strong class="kpi-value red" id="kpiHigh">0</strong>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Medium / Low</span>
+            <strong class="kpi-value"><span class="amber" id="kpiMed">0</span> <span class="muted">/</span> <span class="green" id="kpiLow">0</span></strong>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Average Risk Score</span>
+            <strong class="kpi-value" id="kpiAvg">0.0</strong>
+          </div>
+        </div>
+
+        <div class="mid-grid">
+          <div class="glass panel-card">
+            <div class="panel-head">
+              <h3>Risk Ranking Table</h3>
+              <div class="actions">
+                <button class="chip-btn pdf-btn" id="exportPdfBtn">Download PDF Report</button>
+                <button class="chip-btn" id="exportCsvBtn">CSV</button>
+                <button class="chip-btn" id="exportJsonBtn">JSON</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Function</th>
+                    <th>Line</th>
+                    <th>Risk</th>
+                    <th>Level</th>
+                    <th>ML %</th>
+                    <th>Rules</th>
+                    <th>CC</th>
+                    <th>Nest</th>
+                    <th>Smells</th>
+                  </tr>
+                </thead>
+                <tbody id="riskTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass panel-card">
+            <div class="panel-head">
+              <h3>Risk Score Distribution</h3>
+            </div>
+            <div class="chart-box">
+              <canvas id="riskChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <section class="findings-section">
+          <div class="panel-head">
+            <h3>Detailed Findings &amp; Refactor Diffs</h3>
+            <div class="filter-group">
+              <button class="filter-btn active" data-filter="All">All</button>
+              <button class="filter-btn" data-filter="High">High</button>
+              <button class="filter-btn" data-filter="Medium">Medium</button>
+              <button class="filter-btn" data-filter="Low">Low</button>
+            </div>
+          </div>
+          <div id="findingsList" class="findings-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <!-- EVALUATION TAB -->
+    <main id="tab-evaluation" class="tab-panel">
+      <div class="kpi-grid">
+        <div class="kpi-card glass">
+          <span class="kpi-label">Accuracy</span>
+          <strong class="kpi-value cyan" id="evalAcc">—</strong>
+        </div>
+        <div class="kpi-card glass">
+          <span class="kpi-label">Precision (Buggy)</span>
+          <strong class="kpi-value green" id="evalPrec">—</strong>
+        </div>
+        <div class="kpi-card glass">
+          <span class="kpi-label">Recall (Buggy)</span>
+          <strong class="kpi-value amber" id="evalRec">—</strong>
+        </div>
+        <div class="kpi-card glass">
+          <span class="kpi-label">F1-Score (Buggy)</span>
+          <strong class="kpi-value cyan" id="evalF1">—</strong>
+        </div>
+      </div>
+
+      <p class="eval-caption" id="evalCaption"></p>
+
+      <div class="mid-grid even">
+        <div class="glass panel-card">
+          <div class="panel-head">
+            <h3>Confusion Matrix</h3>
+          </div>
+          <div id="cmContainer" class="cm-grid"></div>
+        </div>
+
+        <div class="glass panel-card">
+          <div class="panel-head">
+            <h3>Feature Importances</h3>
+          </div>
+          <div class="chart-box">
+            <canvas id="fiChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
