@@ -3,6 +3,17 @@
 A full-stack hybrid static-analysis and machine learning tool that inspects Python source files, flags high-risk functions and security smells, predicts bug probability with a Random Forest classifier, shows side-by-side refactor diffs, and exports PDF/CSV/JSON audit reports.
 
 ## Features
+## Screenshots
+
+### Landing Page
+![CodeSentinel Landing Page](screenshots/buggy1.PNG)
+
+### Code Analyzer Dashboard
+![CodeSentinel Code Analyzer Dashboard](screenshots/buggy2.PNG)
+
+### Model Evaluation
+![CodeSentinel Model Evaluation](screenshots/buggy3.PNG)
+
 - **Landing Page & Workspace UI:** Custom dark-mode HTML/CSS/JS frontend with a dot-grid backdrop, landing page, drag-and-drop file upload, live code editor, and risk-level filters.
 - **AST Static Analysis:** Extracts lines of code, parameter count, cyclomatic complexity (`radon`), and maximum nesting depth per function.
 - **Bug & Security Smell Detectors:** Flags bare `except:` blocks, mutable default arguments (`[]`, `{}`), unclosed `open()` calls, and potential hardcoded secrets/API keys.
